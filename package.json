@@ -1,0 +1,13 @@
+{
+  "scripts": {
+    "dev": "cd Landlock && npm run dev",
+    "build": "cd Landlock && npm run build",
+    "lint": "cd Landlock && npm run lint",
+    "preview": "cd Landlock && npm run preview"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.23",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.19"
+  }
+}
