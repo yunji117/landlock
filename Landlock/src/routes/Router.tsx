@@ -3,6 +3,7 @@ import Login from '../pages/auth/Login'
 import Signup from '../pages/auth/Signup'
 
 import AdminDashboard from '../pages/admim/Dashboard'
+import AdminUsers from '../pages/admim/Users'
 import UserDashboard from '../pages/user/Dashboard'
 import LandSearch from '../pages/user/LandSearch'
 import LandDetail from '../pages/user/LandDetail'
@@ -27,6 +28,16 @@ export default function Router() {
           <ProtectedRoute>
             <RoleGuard role="admin">
               <AdminDashboard />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="admin">
+              <AdminUsers />
             </RoleGuard>
           </ProtectedRoute>
         }
