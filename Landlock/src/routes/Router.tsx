@@ -4,6 +4,8 @@ import Signup from '../pages/auth/Signup'
 
 import AdminDashboard from '../pages/admim/Dashboard'
 import UserDashboard from '../pages/user/Dashboard'
+import LandSearch from '../pages/user/LandSearch'
+import LandDetail from '../pages/user/LandDetail'
 
 import ProtectedRoute from './ProtectedRoute'
 import RoleGuard from './RoleGuard'
@@ -37,6 +39,30 @@ export default function Router() {
           <ProtectedRoute>
             <RoleGuard role="user">
               <UserDashboard />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* User - 토지 검색 */}
+      <Route
+        path="/lands/search"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="user">
+              <LandSearch />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* User - 토지 상세 */}
+      <Route
+        path="/lands/:id"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="user">
+              <LandDetail />
             </RoleGuard>
           </ProtectedRoute>
         }
