@@ -1,55 +1,105 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
+import { auth, db } from '../../config/firebase'
 import { useAuth } from '../../context/AuthContext'
 import PaymentModal from '../../components/PaymentModal'
 
+/**
+ * 로그인 페이지
+ * 
+ * Firebase Authentication 연동:
+ * 1. 이메일/비밀번호로 로그인
+ * 2. Firestore에서 사용자 정보(role, status) 확인
+ * 3. 역할에 따라 리다이렉트 (admin → /admin, user → /user)
+ * 
+ * TODO:
+ * - 결제 시스템 연동 (현재는 Mock)
+ * - 비밀번호 찾기 기능
+ * - 소셜 로그인 (Google, Kakao 등)
+ */
 export default function Login() {
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const { setAuth } = useAuth()
   const navigate = useNavigate()
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
 
-    if (!username || !password) {
-      setError('아이디와 비밀번호를 입력해주세요.')
+    if (!email || !password) {
+      setError('이메일과 비밀번호를 입력해주세요.')
       return
     }
 
-    // TODO: 실제 로그인 API 연동 위치
-    // Mock 로그인 로직
-    if (username === 'admin' && password === 'admin') {
-      setAuth({ isLogin: true, role: 'admin' })
-      navigate('/admin')
-    } else if (username === 'user' && password === 'user') {
-      setAuth({ isLogin: true, role: 'user' })
-      navigate('/user')
-    } else if (username === 'broker123' && password === '1234') {
-      // 공인중개사 계정 - 결제 필요
-      // TODO: 실제로는 서버에서 결제 상태를 확인하고 처리
-      setShowPaymentModal(true)
-    } else {
-      setError('아이디 또는 비밀번호가 올바르지 않습니다.')
+    setLoading(true)
+
+    try {
+      // Firebase Authentication 로그인
+      const userCredential = await signInWithEmailAndPassword(auth, email, password)
+      const user = userCredential.user
+
+      // Firestore에서 사용자 추가 정보 가져오기
+      const userDoc = await getDoc(doc(db, 'users', user.uid))
+      
+      if (!userDoc.exists()) {
+        setError('사용자 정보를 찾을 수 없습니다.')
+        await auth.signOut()
+        return
+      }
+
+      const userData = userDoc.data()
+
+      // 관리자 승인 확인
+      if (userData.status === 'pending') {
+        setError('관리자 승인 대기 중입니다. 승인 후 이용 가능합니다.')
+        await auth.signOut()
+        return
+      }
+
+      // 역할에 따라 리다이렉트
+      if (userData.role === 'admin') {
+        setAuth({ isLogin: true, role: 'admin', user })
+        navigate('/admin')
+      } else {
+        setAuth({ isLogin: true, role: 'user', user })
+        navigate('/user')
+      }
+    } catch (error: any) {
+      console.error('로그인 오류:', error)
+      
+      // Firebase 에러 메시지 한글화
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        setError('이메일 또는 비밀번호가 올바르지 않습니다.')
+      } else if (error.code === 'auth/invalid-email') {
+        setError('유효하지 않은 이메일 형식입니다.')
+      } else if (error.code === 'auth/user-disabled') {
+        setError('비활성화된 계정입니다. 관리자에게 문의하세요.')
+      } else if (error.code === 'auth/too-many-requests') {
+        setError('너무 많은 로그인 시도가 있었습니다. 잠시 후 다시 시도해주세요.')
+      } else if (error.code === 'auth/invalid-credential') {
+        setError('이메일 또는 비밀번호가 올바르지 않습니다.')
+      } else {
+        setError('로그인 중 오류가 발생했습니다. 다시 시도해주세요.')
+      }
+    } finally {
+      setLoading(false)
     }
   }
 
-  // 결제 완료 후 처리
+  // 결제 완료 후 처리 (현재는 Mock)
   const handlePaymentComplete = () => {
-    // 결제 완료 후 사용자 권한 부여 및 대시보드로 이동
-    // TODO: 서버에 결제 완료 정보 저장 및 멤버십 활성화
-    setAuth({ isLogin: true, role: 'user' })
     setShowPaymentModal(false)
     navigate('/user')
   }
 
-  // 결제 모달 닫기 (현재는 경고만 표시)
   const handlePaymentClose = () => {
-    // 결제하지 않으면 로그인 불가
-    // 실제로는 모달을 닫지 않음
+    // 결제 취소 시 처리
   }
 
   return (
@@ -74,16 +124,17 @@ export default function Login() {
         <div className="bg-white border-2 border-gray-200 rounded-2xl p-8 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="username" className="block text-base font-semibold text-gray-700 mb-2">
-                아이디
+              <label htmlFor="email" className="block text-base font-semibold text-gray-700 mb-2">
+                이메일
               </label>
               <input
-                id="username"
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)] transition-colors"
-                placeholder="아이디를 입력하세요"
+                placeholder="example@landlock.com"
+                disabled={loading}
               />
             </div>
 
@@ -98,6 +149,7 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)] transition-colors"
                 placeholder="비밀번호를 입력하세요"
+                disabled={loading}
               />
             </div>
 
@@ -109,14 +161,16 @@ export default function Login() {
 
             <button
               type="submit"
-              className="w-full bg-[var(--navy-deep)] text-white py-4 rounded-lg font-semibold text-base hover:bg-[var(--navy-light)] transition-colors"
+              disabled={loading}
+              className="w-full bg-[var(--navy-deep)] text-white py-4 rounded-lg font-semibold text-base hover:bg-[var(--navy-light)] transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              로그인
+              {loading ? '로그인 중...' : '로그인'}
             </button>
             <button
               type="button"
               onClick={() => navigate('/signup')}
-              className="w-full bg-white text-[var(--navy-deep)] border-2 border-[var(--navy-deep)] py-4 rounded-lg font-semibold text-base hover:bg-gray-50 transition-colors"
+              disabled={loading}
+              className="w-full bg-white text-[var(--navy-deep)] border-2 border-[var(--navy-deep)] py-4 rounded-lg font-semibold text-base hover:bg-gray-50 transition-colors disabled:opacity-50"
             >
               회원가입
             </button>
