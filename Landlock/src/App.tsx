@@ -1,15 +1,13 @@
+import {BrowserRouter} from 'react-router-dom'
+import Router from './routes/Router'
+import { AuthProvider } from './context/AuthContext'
 
-import './App.css'
-
-function App() {
+export default function App() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <h1 className="text-3xl font-bold text-red-500">
-        LandLock Web - Tailwind Ready
-      </h1>
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <Router />
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
-
-export default App
-
