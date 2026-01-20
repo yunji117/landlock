@@ -137,3 +137,29 @@ export interface User {
   isPaid?: boolean // 결제 여부
   paidUntil?: string // 결제 만료일 (YYYY-MM-DD)
 }
+
+/**
+ * 활동 로그 타입
+ */
+export type ActivityType = 
+  | 'signup'        // 회원가입
+  | 'login'         // 로그인
+  | 'land_view'     // 토지 조회
+  | 'land_search'   // 토지 검색
+  | 'inquiry_create' // 문의 작성
+  | 'inquiry_answer' // 문의 답변
+  | 'other'         // 기타
+
+/**
+ * 활동 로그 인터페이스
+ */
+export interface Activity {
+  id: string
+  type: ActivityType
+  userId: string
+  userName: string
+  userEmail?: string
+  description: string // "회원가입", "토지 조회: 경기도 화성시..." 등
+  timestamp: string // ISO 8601 형식
+  metadata?: Record<string, any> // 추가 정보
+}

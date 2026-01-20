@@ -4,6 +4,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import { auth, db } from '../../config/firebase'
 import { useAuth } from '../../context/AuthContext'
+import { logActivity } from '../../utils/activityLogger'
 import PaymentModal from '../../components/PaymentModal'
 
 /**
@@ -61,6 +62,15 @@ export default function Login() {
         await auth.signOut()
         return
       }
+
+      // 활동 로그 생성
+      await logActivity({
+        type: 'login',
+        userId: user.uid,
+        userName: userData.email.split('@')[0],
+        userEmail: userData.email,
+        description: '로그인'
+      })
 
       // 역할에 따라 리다이렉트
       if (userData.role === 'admin') {

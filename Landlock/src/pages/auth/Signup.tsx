@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { createUserWithEmailAndPassword } from 'firebase/auth'
 import { doc, setDoc } from 'firebase/firestore'
 import { auth, db } from '../../config/firebase'
+import { logActivity } from '../../utils/activityLogger'
 
 /**
  * 회원가입 페이지
@@ -82,6 +83,18 @@ export default function Signup() {
         role: 'user', // 기본 역할
         status: 'pending', // 관리자 승인 대기
         createdAt: new Date().toISOString(),
+      })
+
+      // 3. 활동 로그 생성
+      await logActivity({
+        type: 'signup',
+        userId: userCredential.user.uid,
+        userName: formData.email.split('@')[0],
+        userEmail: formData.email,
+        description: '회원가입 완료',
+        metadata: {
+          brokerNumber: formData.brokerNumber
+        }
       })
 
       alert('회원가입이 완료되었습니다! 로그인해주세요.')
