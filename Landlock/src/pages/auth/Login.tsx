@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import PaymentModal from '../../components/PaymentModal'
 
 export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
   const { setAuth } = useAuth()
   const navigate = useNavigate()
 
@@ -26,9 +28,28 @@ export default function Login() {
     } else if (username === 'user' && password === 'user') {
       setAuth({ isLogin: true, role: 'user' })
       navigate('/user')
+    } else if (username === 'broker123' && password === '1234') {
+      // 공인중개사 계정 - 결제 필요
+      // TODO: 실제로는 서버에서 결제 상태를 확인하고 처리
+      setShowPaymentModal(true)
     } else {
       setError('아이디 또는 비밀번호가 올바르지 않습니다.')
     }
+  }
+
+  // 결제 완료 후 처리
+  const handlePaymentComplete = () => {
+    // 결제 완료 후 사용자 권한 부여 및 대시보드로 이동
+    // TODO: 서버에 결제 완료 정보 저장 및 멤버십 활성화
+    setAuth({ isLogin: true, role: 'user' })
+    setShowPaymentModal(false)
+    navigate('/user')
+  }
+
+  // 결제 모달 닫기 (현재는 경고만 표시)
+  const handlePaymentClose = () => {
+    // 결제하지 않으면 로그인 불가
+    // 실제로는 모달을 닫지 않음
   }
 
   return (
@@ -107,6 +128,14 @@ export default function Login() {
           교육 수료 공인중개사 전용 시스템
         </p>
       </div>
+
+      {/* 결제 모달 */}
+      {showPaymentModal && (
+        <PaymentModal
+          onClose={handlePaymentClose}
+          onComplete={handlePaymentComplete}
+        />
+      )}
     </div>
   )
 }
