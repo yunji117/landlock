@@ -23,6 +23,7 @@ export default function Signup() {
   const navigate = useNavigate()
 
   const [formData, setFormData] = useState({
+    name: '',
     email: '',
     password: '',
     residentNumberFront: '',
@@ -75,6 +76,7 @@ export default function Signup() {
 
       // 2. Firestore에 추가 정보 저장
       await setDoc(doc(db, 'users', userCredential.user.uid), {
+        name: formData.name,
         email: formData.email,
         residentNumberFront: formData.residentNumberFront,
         brokerNumber: formData.brokerNumber,
@@ -144,6 +146,22 @@ export default function Signup() {
         {/* Signup Form */}
         <div className="bg-white border-2 border-gray-200 rounded-2xl p-8 shadow-sm">
           <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label className="block text-base font-semibold text-gray-700 mb-2">
+                성함 <span className="text-red-500">*</span>
+              </label>
+              <input
+                name="name"
+                type="text"
+                value={formData.name}
+                onChange={handleChange}
+                className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)]"
+                placeholder="이름을 입력하세요"
+                required
+                disabled={loading}
+              />
+            </div>
+
             <div>
               <label className="block text-base font-semibold text-gray-700 mb-2">
                 이메일 <span className="text-red-500">*</span>
