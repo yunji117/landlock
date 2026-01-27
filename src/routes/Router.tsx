@@ -8,11 +8,13 @@ import AdminLands from '../pages/admin/Lands'
 import AdminLandForm from '../pages/admin/LandForm'
 import AdminLectures from '../pages/admin/Lectures'
 import AdminInquiries from '../pages/admin/Inquiries'
+import AdminResources from '../pages/admin/Resources'
 import UserDashboard from '../pages/user/Dashboard'
 import LandSearch from '../pages/user/LandSearch'
 import LandDetail from '../pages/user/LandDetail'
 import Lectures from '../pages/user/Lectures'
 import LectureDetail from '../pages/user/LectureDetail'
+import Resources from '../pages/user/Resources'
 
 import ProtectedRoute from './ProtectedRoute'
 import RoleGuard from './RoleGuard'
@@ -88,6 +90,16 @@ export default function Router() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/admin/resources"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="admin">
+              <AdminResources />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
 
       {/* User */}
       <Route
@@ -144,6 +156,18 @@ export default function Router() {
           <ProtectedRoute>
             <RoleGuard role="user">
               <LectureDetail />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* User - 자료실 */}
+      <Route
+        path="/resources"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="user">
+              <Resources />
             </RoleGuard>
           </ProtectedRoute>
         }

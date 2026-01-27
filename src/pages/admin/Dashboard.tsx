@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { Users, Database, BookOpen, HelpCircle, TrendingUp } from 'lucide-react'
+import { Users, Database, BookOpen, HelpCircle, TrendingUp, FileText } from 'lucide-react'
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import { getRelativeTime } from '../../utils/activityLogger'
@@ -127,6 +127,12 @@ export default function AdminDashboard() {
       title: '강의 관리',
       description: '교육 콘텐츠 등록 및 관리',
       path: '/admin/lectures'
+    },
+    {
+      icon: FileText,
+      title: '자료실 관리',
+      description: '학습 자료 등록 및 관리',
+      path: '/admin/resources'
     },
     {
       icon: HelpCircle,
