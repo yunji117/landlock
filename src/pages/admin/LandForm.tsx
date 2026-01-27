@@ -83,7 +83,7 @@ export default function AdminLandForm() {
     e.preventDefault()
     
     // Validation
-    if (!formData.province || !formData.city || !formData.district || !formData.address) {
+    if (!formData.province || !formData.district || !formData.address) {
       alert('지역 정보를 모두 입력해주세요.')
       return
     }
@@ -180,7 +180,7 @@ export default function AdminLandForm() {
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    시/군 <span className="text-red-500">*</span>
+                    시/군
                   </label>
                   <input
                     type="text"
@@ -188,7 +188,6 @@ export default function AdminLandForm() {
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                     placeholder="예: 화성시"
                     className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)]"
-                    required
                     disabled={loading}
                   />
                 </div>

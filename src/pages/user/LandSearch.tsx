@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, ArrowLeft } from 'lucide-react'
+import { collection, getDocs, query, where } from 'firebase/firestore'
+import { db } from '../../config/firebase'
 import Header from '../../components/common/Header'
-import { mockLands } from '../../data/mockData'
 import type { Land } from '../../types'
 
 /**
  * 토지 검색 필터 인터페이스
- * 
- * TODO: 실제 API 연동 시 백엔드의 검색 파라미터와 매칭 필요
  */
 export interface SearchFilters {
   province: string
@@ -20,15 +19,7 @@ export interface SearchFilters {
 /**
  * 토지 검색 페이지
  * 
- * 현재: 주소 기반 검색 폼만 제공
- * 
- * 향후 추가 기능:
- * - 면적 범위 필터
- * - 가격 범위 필터
- * - 토지 용도 필터 (전, 답, 임야 등)
- * - 최근 검색 이력
- * - 즐겨찾기 지역
- * - 지도 기반 검색
+ * Firebase Firestore에서 실시간 토지 데이터 검색
  */
 export default function LandSearch() {
   const navigate = useNavigate()
@@ -40,6 +31,7 @@ export default function LandSearch() {
   })
   const [searchResults, setSearchResults] = useState<Land[]>([])
   const [hasSearched, setHasSearched] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   // 대한민국 행정구역 목록
   const provinces = [
@@ -62,32 +54,56 @@ export default function LandSearch() {
     '제주특별자치도',
   ]
 
-  // 모든 필수 필드가 입력되었는지 확인
+  // 모든 필수 필드가 입력되었는지 확인 (시/군은 선택사항)
   const isFormValid =
-    filters.province && filters.city && filters.district && filters.address
+    filters.province && filters.district && filters.address
 
-  // 검색 실행 핸들러
-  // TODO: 실제 API 호출 구현
-  // 예시: const results = await fetch('/api/lands/search', { method: 'POST', body: JSON.stringify(filters) })
-  const handleSubmit = (e: React.FormEvent) => {
+  // 검색 실행 핸들러 - Firebase Firestore 연동
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (isFormValid) {
-      // mockData에서 검색 조건과 일치하는 토지 찾기
-      const results = mockLands.filter((land) => {
-        const provinceMatch = land.province === filters.province
-        const cityMatch = land.city.includes(filters.city)
-        const districtMatch = land.district.includes(filters.district)
+    if (!isFormValid) return
+
+    setLoading(true)
+    
+    try {
+      // Firebase에서 도/광역시로 먼저 필터링
+      const landsQuery = query(
+        collection(db, 'lands'),
+        where('province', '==', filters.province)
+      )
+      
+      const snapshot = await getDocs(landsQuery)
+      const allLands: Land[] = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      } as Land))
+
+      console.log('Firebase에서 가져온 토지:', allLands)
+
+      // 클라이언트에서 나머지 조건 필터링
+      const results = allLands.filter((land) => {
+        const cityMatch = !filters.city || land.city?.includes(filters.city)
+        const districtMatch = land.district?.includes(filters.district)
         // 공백 제거하고 비교 (사용자가 "산123-4" 또는 "산 123-4" 모두 검색 가능)
         const addressMatch = land.address
-          .replace(/\s/g, '')
+          ?.replace(/\s/g, '')
           .includes(filters.address.replace(/\s/g, ''))
 
-        return provinceMatch && cityMatch && districtMatch && addressMatch
+        return cityMatch && districtMatch && addressMatch
       })
 
       setSearchResults(results)
       setHasSearched(true)
-      console.log('검색 결과:', results)
+      console.log('필터링된 검색 결과:', results)
+      
+      if (results.length === 0) {
+        alert('검색 결과가 없습니다.')
+      }
+    } catch (error) {
+      console.error('검색 오류:', error)
+      alert('검색 중 오류가 발생했습니다.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -130,6 +146,7 @@ export default function LandSearch() {
                       setFilters({ ...filters, province: e.target.value })
                     }
                     className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)] transition-colors"
+                    disabled={loading}
                   >
                     <option value="">선택하세요</option>
                     {provinces.map((province) => (
@@ -143,7 +160,7 @@ export default function LandSearch() {
                 {/* 시/군 */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    시/군 <span className="text-red-500">*</span>
+                    시/군
                   </label>
                   <input
                     type="text"
@@ -153,6 +170,7 @@ export default function LandSearch() {
                     }
                     placeholder="예: 화성시"
                     className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)] transition-colors"
+                    disabled={loading}
                   />
                 </div>
 
@@ -169,6 +187,7 @@ export default function LandSearch() {
                     }
                     placeholder="예: 봉담읍"
                     className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)] transition-colors"
+                    disabled={loading}
                   />
                 </div>
 
@@ -185,6 +204,7 @@ export default function LandSearch() {
                     }
                     placeholder="예: 와우리 산 123-4"
                     className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)] transition-colors"
+                    disabled={loading}
                   />
                 </div>
               </div>
@@ -194,15 +214,15 @@ export default function LandSearch() {
             <div className="pt-3">
               <button
                 type="submit"
-                disabled={!isFormValid}
+                disabled={!isFormValid || loading}
                 className={`w-full text-white py-4 rounded-lg font-semibold text-base transition-colors flex items-center justify-center gap-2 ${
-                  isFormValid
+                  isFormValid && !loading
                     ? 'bg-[var(--navy-deep)] hover:bg-[var(--navy-light)]'
                     : 'bg-gray-300 cursor-not-allowed'
                 }`}
               >
                 <Search className="w-5 h-5" />
-                검색하기
+                {loading ? '검색 중...' : '검색하기'}
               </button>
             </div>
           </form>
@@ -213,6 +233,12 @@ export default function LandSearch() {
           <h4 className="font-semibold text-[var(--navy-deep)] mb-2 text-base">
             검색 안내
           </h4>
+          <ul className="text-gray-700 text-sm space-y-1 list-disc list-inside">
+            <li>정확한 토지 검색을 위해 필수 정보를 입력해주세요.</li>
+            <li>시/군은 선택사항입니다.</li>
+            <li>관리자가 등록한 토지만 검색 가능합니다.</li>
+          </ul>
+        </div>
 
         {/* 검색 결과 */}
         {hasSearched && (
@@ -285,12 +311,6 @@ export default function LandSearch() {
             )}
           </div>
         )}
-          <ul className="text-gray-700 text-sm space-y-1 list-disc list-inside">
-            <li>정확한 토지 검색을 위해 모든 주소 정보를 입력해주세요.</li>
-            <li>일부 정보만 입력 시 검색이 불가능합니다.</li>
-            <li>관리자가 등록한 토지만 검색 가능합니다.</li>
-          </ul>
-        </div>
       </main>
     </div>
   )

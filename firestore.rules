@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 헬퍼 함수: 인증된 사용자인지 확인
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    // 헬퍼 함수: 관리자인지 확인
+    function isAdmin() {
+      return isSignedIn() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // 헬퍼 함수: 본인 또는 관리자인지 확인
+    function isOwnerOrAdmin(userId) {
+      return isSignedIn() && (request.auth.uid == userId || isAdmin());
+    }
+    
+    // Users 컬렉션
+    match /users/{userId} {
+      // 읽기: 본인 또는 관리자만
+      allow read: if isOwnerOrAdmin(userId);
+      
+      // 생성: 회원가입 시 본인 데이터만
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      
+      // 업데이트: 본인 또는 관리자
+      // 관리자는 status, role 등 모든 필드 수정 가능
+      // 일반 사용자는 role, status 제외한 필드만 수정 가능
+      allow update: if isAdmin() || 
+                      (isSignedIn() && 
+                       request.auth.uid == userId && 
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status']));
+      
+      // 삭제: 관리자만
+      allow delete: if isAdmin();
+    }
+    
+    // Lands 컬렉션 (토지 데이터)
+    match /lands/{landId} {
+      // 읽기: 모든 인증된 사용자
+      allow read: if isSignedIn();
+      
+      // 생성/수정/삭제: 관리자만
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Lectures 컬렉션 (강의)
+    match /lectures/{lectureId} {
+      // 읽기: 모든 인증된 사용자
+      allow read: if isSignedIn();
+      
+      // 생성/수정/삭제: 관리자만
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Inquiries 컬렉션 (문의)
+    match /inquiries/{inquiryId} {
+      // 읽기: 관리자 또는 본인 문의만
+      allow read: if isAdmin() || 
+                    (isSignedIn() && resource.data.userId == request.auth.uid);
+      
+      // 생성: 인증된 사용자 (본인 userId로만)
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      
+      // 수정: 관리자만 (답변 등록)
+      allow update: if isAdmin();
+      
+      // 삭제: 관리자만
+      allow delete: if isAdmin();
+    }
+    
+    // Activities 컬렉션 (활동 로그)
+    match /activities/{activityId} {
+      // 읽기: 관리자만
+      allow read: if isAdmin();
+      
+      // 생성: 모든 인증된 사용자 (로그 기록)
+      allow create: if isSignedIn();
+      
+      // 수정/삭제: 불가
+      allow update, delete: if false;
+    }
+    
+    // 기본 규칙: 모든 다른 컬렉션은 관리자만 접근 가능
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
