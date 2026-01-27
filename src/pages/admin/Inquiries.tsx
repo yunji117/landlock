@@ -1,10 +1,22 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, MessageSquare, Send } from 'lucide-react'
+import { ArrowLeft, MessageSquare, Send, Download } from 'lucide-react'
 import { collection, getDocs, updateDoc, doc, orderBy, query } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import Header from '../../components/common/Header'
 import type { Inquiry } from '../../types'
+
+// 날짜 포맷 함수 (YYMMDD HH:MM:SS)
+const formatDateTime = (dateString: string): string => {
+  const date = new Date(dateString)
+  const year = String(date.getFullYear()).slice(-2)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  const seconds = String(date.getSeconds()).padStart(2, '0')
+  return `${year}${month}${day} ${hours}:${minutes}:${seconds}`
+}
 
 /**
  * 관리자 문의 관리 페이지
@@ -21,6 +33,34 @@ export default function AdminInquiries() {
   const [answeringId, setAnsweringId] = useState<string | null>(null)
   const [answerText, setAnswerText] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  // 파일 다운로드 함수
+  const handleFileDownload = (fileData: string, fileName: string) => {
+    try {
+      const byteString = atob(fileData.split(',')[1])
+      const mimeString = fileData.split(',')[0].split(':')[1].split(';')[0]
+      const ab = new ArrayBuffer(byteString.length)
+      const ia = new Uint8Array(ab)
+      
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i)
+      }
+      
+      const blob = new Blob([ab], { type: mimeString })
+      const url = URL.createObjectURL(blob)
+      
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      console.error('파일 다운로드 실패:', error)
+      alert('파일 다운로드에 실패했습니다.')
+    }
+  }
 
   // Firebase에서 문의 목록 가져오기
   useEffect(() => {
@@ -115,8 +155,8 @@ export default function AdminInquiries() {
             {inquiries.map((inquiry) => (
               <div key={inquiry.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                 {/* 헤더 */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-3">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <span className={`px-2 py-1 rounded text-xs font-semibold ${
                       inquiry.status === 'answered' 
                         ? 'bg-green-100 text-green-800' 
@@ -124,10 +164,21 @@ export default function AdminInquiries() {
                     }`}>
                       {inquiry.status === 'answered' ? '답변완료' : '대기중'}
                     </span>
-                    <span className="text-sm text-gray-500">{inquiry.createdAt}</span>
+                    <span className="text-sm text-gray-500">{formatDateTime(inquiry.createdAt)}</span>
                   </div>
-                  <div className="text-sm text-gray-900 font-medium">
-                    {inquiry.userName}
+                  <div className="text-sm text-gray-900">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{inquiry.userName}</span>
+                        {(inquiry as any).businessName && (
+                          <span className="text-gray-500">({(inquiry as any).businessName})</span>
+                        )}
+                      </div>
+                      <div className="text-gray-600">{(inquiry as any).userEmail}</div>
+                      {(inquiry as any).generation && (
+                        <div className="text-gray-500 text-xs">{(inquiry as any).generation}기</div>
+                      )}
+                    </div>
                   </div>
                 </div>
                 
@@ -138,6 +189,19 @@ export default function AdminInquiries() {
                 <p className="text-gray-600 mb-4 whitespace-pre-wrap">
                   {inquiry.content}
                 </p>
+
+                {/* 첨부파일 */}
+                {(inquiry as any).fileName && (inquiry as any).fileData && (
+                  <div className="mb-4">
+                    <button
+                      onClick={() => handleFileDownload((inquiry as any).fileData, (inquiry as any).fileName)}
+                      className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg text-sm transition-colors"
+                    >
+                      <Download className="w-4 h-4" />
+                      {(inquiry as any).fileName}
+                    </button>
+                  </div>
+                )}
                 
                 {/* 답변 영역 */}
                 {inquiry.status === 'answered' && inquiry.answer ? (
@@ -145,7 +209,9 @@ export default function AdminInquiries() {
                     <div className="flex items-center gap-2 mb-2">
                       <MessageSquare className="w-4 h-4 text-blue-600" />
                       <span className="text-sm font-semibold text-blue-900">관리자 답변</span>
-                      <span className="text-xs text-blue-600 ml-auto">{inquiry.answeredAt}</span>
+                      {inquiry.answeredAt && (
+                        <span className="text-xs text-blue-600 ml-auto">{formatDateTime(inquiry.answeredAt)}</span>
+                      )}
                     </div>
                     <p className="text-gray-700 whitespace-pre-wrap">{inquiry.answer}</p>
                   </div>

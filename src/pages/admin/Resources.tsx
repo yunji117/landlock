@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { FileText, Upload, Trash2, Plus, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FileText, Upload, Trash2, Plus, X, ArrowLeft } from 'lucide-react';
 import { collection, getDocs, addDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage } from '../../config/firebase';
@@ -17,6 +18,7 @@ interface Resource {
 }
 
 export default function AdminResources() {
+  const navigate = useNavigate();
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -132,14 +134,22 @@ export default function AdminResources() {
   return (
     <AdminLayout>
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8 flex items-center justify-between">
+        <button
+          onClick={() => navigate('/admin')}
+          className="flex items-center gap-2 text-[var(--navy-deep)] hover:text-[var(--navy-light)] mb-6 font-semibold"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          대시보드로
+        </button>
+
+        <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">자료실 관리</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">자료실 관리</h1>
             <p className="mt-2 text-gray-600">중개 실무 자료를 등록하고 관리합니다</p>
           </div>
           <button
             onClick={() => setShowUploadModal(true)}
-            className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 justify-center"
           >
             <Plus className="w-5 h-5" />
             자료 등록
