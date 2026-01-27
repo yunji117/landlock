@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, MapPin, Users, FileText, DollarSign, MessageSquare, Clock } from 'lucide-react';
+import { X } from 'lucide-react';
 import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
@@ -274,7 +274,7 @@ export default function LandDetailModal({ landId, isOpen, onClose }: LandDetailM
                     {(() => {
                       const areaValue = typeof land.area === 'string' 
                         ? parseFloat(land.area.replace(/[^0-9.]/g, ''))
-                        : parseFloat(land.area);
+                        : parseFloat(String(land.area));
                       return `${areaValue.toLocaleString()}㎡ (${(areaValue / 3.3058).toFixed(2)}평)`;
                     })()}
                   </span>
