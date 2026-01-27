@@ -8,7 +8,7 @@
 
 import { createUserWithEmailAndPassword } from 'firebase/auth'
 import { doc, setDoc } from 'firebase/firestore'
-import { auth, db } from './config/firebase'
+import { auth, db } from '../config/firebase'
 
 // 테스트 계정 생성 함수
 export async function createTestAccounts() {

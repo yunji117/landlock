@@ -4,6 +4,7 @@ import { Search, ArrowLeft } from 'lucide-react'
 import { collection, getDocs, query, where } from 'firebase/firestore'
 import { db } from '../../config/firebase'
 import Header from '../../components/common/Header'
+import LandDetailModal from '../../components/LandDetailModal'
 import type { Land } from '../../types'
 
 /**
@@ -32,6 +33,8 @@ export default function LandSearch() {
   const [searchResults, setSearchResults] = useState<Land[]>([])
   const [hasSearched, setHasSearched] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [selectedLandId, setSelectedLandId] = useState<string | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
 
   // 대한민국 행정구역 목록
   const provinces = [
@@ -260,7 +263,13 @@ export default function LandSearch() {
                   <div
                     key={land.id}
                     className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow cursor-pointer"
-                    onClick={() => navigate(`/lands/${land.id}`)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      console.log('토지 클릭됨:', land.id);
+                      setSelectedLandId(land.id);
+                      setIsModalOpen(true);
+                    }}
                   >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
@@ -312,6 +321,18 @@ export default function LandSearch() {
           </div>
         )}
       </main>
+
+      {/* 토지 상세 모달 */}
+      {selectedLandId && (
+        <LandDetailModal
+          landId={selectedLandId}
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false);
+            setSelectedLandId(null);
+          }}
+        />
+      )}
     </div>
   )
 }
