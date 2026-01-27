@@ -87,11 +87,16 @@ export default function LandDetailModal({ landId, isOpen, onClose }: LandDetailM
 
     setSubmitting(true);
     try {
+      // 사용자 정보 가져오기
+      const userRef = doc(db, 'users', auth.user.uid);
+      const userSnap = await getDoc(userRef);
+      const userData = userSnap.data();
+      
       const landRef = doc(db, 'lands', land.id);
       const memo: Memo = {
         id: Date.now().toString(),
         text: newMemo,
-        author: auth.user.displayName || auth.user.email || '익명',
+        author: userData?.businessName || auth.user.displayName || auth.user.email || '익명',
         authorEmail: auth.user.email || '',
         createdAt: new Date().toISOString()
       };
@@ -149,11 +154,16 @@ export default function LandDetailModal({ landId, isOpen, onClose }: LandDetailM
 
     setSubmitting(true);
     try {
+      // 사용자 정보 가져오기
+      const userRef = doc(db, 'users', auth.user.uid);
+      const userSnap = await getDoc(userRef);
+      const userData = userSnap.data();
+      
       const landRef = doc(db, 'lands', land.id);
       const transaction: TransactionComment = {
         id: Date.now().toString(),
         text: newTransaction,
-        author: auth.user.displayName || auth.user.email || '익명',
+        author: userData?.businessName || auth.user.displayName || auth.user.email || '익명',
         authorEmail: auth.user.email || '',
         createdAt: new Date().toISOString()
       };

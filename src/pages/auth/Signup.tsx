@@ -29,6 +29,7 @@ export default function Signup() {
     residentNumberFront: '',
     brokerNumber: '',
     businessNumber: '',
+    businessName: '',
     businessAddress: ''
   })
   const [loading, setLoading] = useState(false)
@@ -81,6 +82,7 @@ export default function Signup() {
         residentNumberFront: formData.residentNumberFront,
         brokerNumber: formData.brokerNumber,
         businessNumber: formData.businessNumber,
+        businessName: formData.businessName,
         businessAddress: formData.businessAddress,
         role: 'user', // 기본 역할
         status: 'pending', // 관리자 승인 대기
@@ -238,6 +240,22 @@ export default function Signup() {
                 onChange={handleChange}
                 className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)]"
                 placeholder="사업자번호를 입력하세요"
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div>
+              <label className="block text-base font-semibold text-gray-700 mb-2">
+                사업자명 <span className="text-red-500">*</span>
+              </label>
+              <input
+                name="businessName"
+                type="text"
+                value={formData.businessName}
+                onChange={handleChange}
+                className="w-full px-4 py-3.5 text-base border-2 border-gray-300 rounded-lg focus:outline-none focus:border-[var(--navy-deep)]"
+                placeholder="사업장 이름을 입력하세요"
                 required
                 disabled={loading}
               />
