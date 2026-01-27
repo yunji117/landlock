@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Upload, Trash2, Plus, X, ArrowLeft } from 'lucide-react';
-import { collection, getDocs, addDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { db, storage } from '../../config/firebase';
+import { FileText, Upload, Trash2, Plus, X, ArrowLeft, Edit } from 'lucide-react';
+import { collection, getDocs, addDoc, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { db } from '../../config/firebase';
 import AdminLayout from '../../layouts/AdminLayout';
 
 interface Resource {
@@ -11,7 +10,7 @@ interface Resource {
   title: string;
   description: string;
   fileName: string;
-  fileUrl: string;
+  fileData: string;
   fileSize: string;
   fileType: string;
   createdAt: string;
@@ -23,6 +22,7 @@ export default function AdminResources() {
   const [loading, setLoading] = useState(true);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [editingResource, setEditingResource] = useState<Resource | null>(null);
   
   const [formData, setFormData] = useState({
     title: '',
@@ -37,16 +37,16 @@ export default function AdminResources() {
   const fetchResources = async () => {
     try {
       setLoading(true);
-      const resourcesQuery = query(
-        collection(db, 'resources'),
-        orderBy('createdAt', 'desc')
-      );
-      
-      const snapshot = await getDocs(resourcesQuery);
+      const snapshot = await getDocs(collection(db, 'resources'));
       const resourcesData = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as Resource[];
+
+      // 클라이언트에서 날짜 기준 정렬
+      resourcesData.sort((a, b) => 
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
 
       setResources(resourcesData);
     } catch (error) {
@@ -74,34 +74,82 @@ export default function AdminResources() {
   };
 
   const handleUpload = async () => {
-    if (!formData.title || !formData.description || !formData.file) {
-      alert('모든 항목을 입력해주세요.');
+    if (!formData.title || !formData.description) {
+      alert('제목과 설명을 입력해주세요.');
+      return;
+    }
+
+    // 수정 모드이고 새 파일이 없는 경우
+    if (editingResource && !formData.file) {
+      setUploading(true);
+      try {
+        await updateDoc(doc(db, 'resources', editingResource.id), {
+          title: formData.title,
+          description: formData.description
+        });
+
+        alert('자료가 수정되었습니다.');
+        setShowUploadModal(false);
+        setEditingResource(null);
+        setFormData({ title: '', description: '', file: null });
+        fetchResources();
+      } catch (error) {
+        console.error('수정 실패:', error);
+        alert('자료 수정에 실패했습니다.');
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
+    if (!formData.file) {
+      alert('파일을 선택해주세요.');
+      return;
+    }
+
+    // 파일 크기 제한 (5MB)
+    if (formData.file.size > 5 * 1024 * 1024) {
+      alert('파일 크기는 5MB 이하여야 합니다.');
       return;
     }
 
     setUploading(true);
     try {
-      // 1. Firebase Storage에 파일 업로드
-      const timestamp = Date.now();
-      const fileName = `${timestamp}_${formData.file.name}`;
-      const storageRef = ref(storage, `resources/${fileName}`);
-      
-      await uploadBytes(storageRef, formData.file);
-      const fileUrl = await getDownloadURL(storageRef);
-
-      // 2. Firestore에 메타데이터 저장
-      await addDoc(collection(db, 'resources'), {
-        title: formData.title,
-        description: formData.description,
-        fileName: formData.file.name,
-        fileUrl,
-        fileSize: formatFileSize(formData.file.size),
-        fileType: getFileType(formData.file.name),
-        createdAt: new Date().toISOString()
+      // 파일을 Base64로 변환
+      const fileData = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(formData.file!);
       });
 
-      alert('자료가 등록되었습니다.');
+      if (editingResource) {
+        // 수정 모드
+        await updateDoc(doc(db, 'resources', editingResource.id), {
+          title: formData.title,
+          description: formData.description,
+          fileName: formData.file.name,
+          fileData,
+          fileSize: formatFileSize(formData.file.size),
+          fileType: getFileType(formData.file.name)
+        });
+        alert('자료가 수정되었습니다.');
+      } else {
+        // 등록 모드
+        await addDoc(collection(db, 'resources'), {
+          title: formData.title,
+          description: formData.description,
+          fileName: formData.file.name,
+          fileData,
+          fileSize: formatFileSize(formData.file.size),
+          fileType: getFileType(formData.file.name),
+          createdAt: new Date().toISOString()
+        });
+        alert('자료가 등록되었습니다.');
+      }
+
       setShowUploadModal(false);
+      setEditingResource(null);
       setFormData({ title: '', description: '', file: null });
       fetchResources();
     } catch (error) {
@@ -116,19 +164,23 @@ export default function AdminResources() {
     if (!confirm('이 자료를 삭제하시겠습니까?')) return;
 
     try {
-      // 1. Firebase Storage에서 파일 삭제
-      const fileRef = ref(storage, resource.fileUrl);
-      await deleteObject(fileRef);
-
-      // 2. Firestore에서 문서 삭제
       await deleteDoc(doc(db, 'resources', resource.id));
-
       alert('자료가 삭제되었습니다.');
       fetchResources();
     } catch (error) {
       console.error('삭제 실패:', error);
       alert('자료 삭제에 실패했습니다.');
     }
+  };
+
+  const handleEdit = (resource: Resource) => {
+    setEditingResource(resource);
+    setFormData({
+      title: resource.title,
+      description: resource.description,
+      file: null
+    });
+    setShowUploadModal(true);
   };
 
   return (
@@ -173,59 +225,57 @@ export default function AdminResources() {
             </button>
           </div>
         ) : (
-          <div className="bg-white rounded-lg shadow-md overflow-hidden">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    제목
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    파일 정보
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    등록일
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    관리
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {resources.map((resource) => (
-                  <tr key={resource.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-blue-600" />
-                        <div>
-                          <p className="font-medium text-gray-900">{resource.title}</p>
-                          <p className="text-sm text-gray-500">{resource.description}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm">
-                        <p className="text-gray-900">{resource.fileName}</p>
-                        <p className="text-gray-500">
-                          {resource.fileType} • {resource.fileSize}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
-                      {new Date(resource.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4 text-right">
+          <div className="grid gap-4">
+            {resources.map((resource) => (
+              <div
+                key={resource.id}
+                className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-gray-900 mb-2">
+                      {resource.title}
+                    </h3>
+                    <p className="text-gray-600 text-sm mb-3">
+                      {resource.description}
+                    </p>
+                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                      <FileText className="w-4 h-4" />
+                      <span>{resource.fileName}</span>
+                      <span>•</span>
+                      <span>{resource.fileType}</span>
+                      <span>•</span>
+                      <span>{resource.fileSize}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-2 ml-4">
+                    <span className="text-xs text-gray-500 whitespace-nowrap">
+                      {new Date(resource.createdAt).toLocaleDateString('ko-KR', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit'
+                      })}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleEdit(resource)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                        title="수정"
+                      >
+                        <Edit className="w-5 h-5" />
+                      </button>
                       <button
                         onClick={() => handleDelete(resource)}
-                        className="text-red-600 hover:text-red-700 font-medium"
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="삭제"
                       >
                         <Trash2 className="w-5 h-5" />
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
@@ -234,9 +284,15 @@ export default function AdminResources() {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-lg max-w-2xl w-full p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">자료 등록</h2>
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {editingResource ? '자료 수정' : '자료 등록'}
+                </h2>
                 <button
-                  onClick={() => setShowUploadModal(false)}
+                  onClick={() => {
+                    setShowUploadModal(false);
+                    setEditingResource(null);
+                    setFormData({ title: '', description: '', file: null });
+                  }}
                   className="p-2 hover:bg-gray-100 rounded-lg"
                 >
                   <X className="w-6 h-6" />
@@ -272,7 +328,8 @@ export default function AdminResources() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    파일 <span className="text-red-500">*</span>
+                    파일 {!editingResource && <span className="text-red-500">*</span>}
+                    {editingResource && <span className="text-gray-500 text-xs ml-2">(변경하지 않으려면 비워두세요)</span>}
                   </label>
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
                     <Upload className="w-12 h-12 text-gray-400 mx-auto mb-3" />
@@ -294,13 +351,22 @@ export default function AdminResources() {
                         {formData.file.name} ({formatFileSize(formData.file.size)})
                       </p>
                     )}
+                    {editingResource && !formData.file && (
+                      <p className="mt-2 text-sm text-gray-500">
+                        현재 파일: {editingResource.fileName}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
 
               <div className="mt-6 flex gap-3 justify-end">
                 <button
-                  onClick={() => setShowUploadModal(false)}
+                  onClick={() => {
+                    setShowUploadModal(false);
+                    setEditingResource(null);
+                    setFormData({ title: '', description: '', file: null });
+                  }}
                   className="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
                   disabled={uploading}
                 >
@@ -311,7 +377,7 @@ export default function AdminResources() {
                   disabled={uploading}
                   className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
                 >
-                  {uploading ? '업로드 중...' : '등록'}
+                  {uploading ? '처리 중...' : editingResource ? '수정' : '등록'}
                 </button>
               </div>
             </div>

@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { ArrowLeft, Search, MoreVertical, Check, X, Clock } from 'lucide-react'
 import { collection, getDocs, doc, updateDoc } from 'firebase/firestore'
 import { db } from '../../config/firebase'
@@ -21,7 +21,9 @@ interface UserData {
   residentNumberFront?: string
   brokerNumber: string
   businessNumber?: string
+  businessName?: string
   businessAddress?: string
+  generation?: string
   role: 'user' | 'admin'
   status: 'approved' | 'pending' | 'rejected'
   createdAt: string
@@ -34,7 +36,6 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(true)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
 
   // Firebase에서 회원 데이터 가져오기
   useEffect(() => {
@@ -59,14 +60,17 @@ export default function AdminUsers() {
   // 메뉴 외부 클릭시 닫기
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as HTMLElement
+      if (!target.closest('.user-menu-container')) {
         setOpenMenuId(null)
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    if (openMenuId) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [openMenuId])
 
   // 상태 변경 함수
   const updateUserStatus = async (userId: string, newStatus: 'approved' | 'pending' | 'rejected') => {
@@ -196,41 +200,54 @@ export default function AdminUsers() {
                           </span>
                         </td>
                         <td className="px-6 py-4 relative">
-                          <button 
-                            onClick={() => setOpenMenuId(openMenuId === user.id ? null : user.id)}
-                            className="text-gray-400 hover:text-gray-600"
-                          >
-                            <MoreVertical className="w-5 h-5" />
-                          </button>
-                          
-                          {openMenuId === user.id && (
-                            <div 
-                              ref={menuRef}
-                              className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10"
+                          <div className="user-menu-container">
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setOpenMenuId(openMenuId === user.id ? null : user.id)
+                              }}
+                              className="text-gray-400 hover:text-gray-600"
                             >
-                              <button
-                                onClick={() => updateUserStatus(user.id, 'approved')}
-                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-green-600"
+                              <MoreVertical className="w-5 h-5" />
+                            </button>
+                            
+                            {openMenuId === user.id && (
+                              <div 
+                                className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50"
                               >
-                                <Check className="w-4 h-4" />
-                                승인
-                              </button>
-                              <button
-                                onClick={() => updateUserStatus(user.id, 'pending')}
-                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-yellow-600"
-                              >
-                                <Clock className="w-4 h-4" />
-                                대기중
-                              </button>
-                              <button
-                                onClick={() => updateUserStatus(user.id, 'rejected')}
-                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-red-600"
-                              >
-                                <X className="w-4 h-4" />
-                                거부
-                              </button>
-                            </div>
-                          )}
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    updateUserStatus(user.id, 'approved')
+                                  }}
+                                  className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-green-600"
+                                >
+                                  <Check className="w-4 h-4" />
+                                  승인
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    updateUserStatus(user.id, 'pending')
+                                  }}
+                                  className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-yellow-600"
+                                >
+                                  <Clock className="w-4 h-4" />
+                                  대기중
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    updateUserStatus(user.id, 'rejected')
+                                  }}
+                                  className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-red-600"
+                                >
+                                  <X className="w-4 h-4" />
+                                  거부
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -253,41 +270,54 @@ export default function AdminUsers() {
                         )}
                       </div>
                       <div className="relative">
-                        <button 
-                          onClick={() => setOpenMenuId(openMenuId === user.id ? null : user.id)}
-                          className="text-gray-400 hover:text-gray-600 p-2"
-                        >
-                          <MoreVertical className="w-5 h-5" />
-                        </button>
-                        
-                        {openMenuId === user.id && (
-                          <div 
-                            ref={menuRef}
-                            className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10"
+                        <div className="user-menu-container">
+                          <button 
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setOpenMenuId(openMenuId === user.id ? null : user.id)
+                            }}
+                            className="text-gray-400 hover:text-gray-600 p-2"
                           >
-                            <button
-                              onClick={() => updateUserStatus(user.id, 'approved')}
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-green-600"
+                            <MoreVertical className="w-5 h-5" />
+                          </button>
+                          
+                          {openMenuId === user.id && (
+                            <div 
+                              className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50"
                             >
-                              <Check className="w-4 h-4" />
-                              승인
-                            </button>
-                            <button
-                              onClick={() => updateUserStatus(user.id, 'pending')}
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-yellow-600"
-                            >
-                              <Clock className="w-4 h-4" />
-                              대기중
-                            </button>
-                            <button
-                              onClick={() => updateUserStatus(user.id, 'rejected')}
-                              className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-red-600"
-                            >
-                              <X className="w-4 h-4" />
-                              거부
-                            </button>
-                          </div>
-                        )}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  updateUserStatus(user.id, 'approved')
+                                }}
+                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-green-600"
+                              >
+                                <Check className="w-4 h-4" />
+                                승인
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  updateUserStatus(user.id, 'pending')
+                                }}
+                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-yellow-600"
+                              >
+                                <Clock className="w-4 h-4" />
+                                대기중
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  updateUserStatus(user.id, 'rejected')
+                                }}
+                                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 text-red-600"
+                              >
+                                <X className="w-4 h-4" />
+                                거부
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -338,6 +368,13 @@ export default function AdminUsers() {
                   <p className="text-base font-medium text-gray-900">{selectedUser.email}</p>
                 </div>
 
+                {selectedUser.generation && (
+                  <div className="border-b border-gray-200 pb-3">
+                    <label className="text-sm text-gray-500 block mb-1">기수</label>
+                    <p className="text-base font-medium text-gray-900">{selectedUser.generation}기</p>
+                  </div>
+                )}
+
                 <div className="border-b border-gray-200 pb-3">
                   <label className="text-sm text-gray-500 block mb-1">생년월일</label>
                   <p className="text-base font-medium text-gray-900">
@@ -351,6 +388,15 @@ export default function AdminUsers() {
                     {selectedUser.brokerNumber || '정보 없음'}
                   </p>
                 </div>
+
+                {selectedUser.businessName && (
+                  <div className="border-b border-gray-200 pb-3">
+                    <label className="text-sm text-gray-500 block mb-1">사업자명</label>
+                    <p className="text-base font-medium text-gray-900">
+                      {selectedUser.businessName}
+                    </p>
+                  </div>
+                )}
 
                 <div className="border-b border-gray-200 pb-3">
                   <label className="text-sm text-gray-500 block mb-1">사업자번호</label>

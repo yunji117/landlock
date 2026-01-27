@@ -220,9 +220,9 @@ export default function AdminDashboard() {
             최근 활동
           </h3>
           <div className="bg-white border-2 border-gray-200 rounded-xl p-6">
-            <div className="space-y-3">
+            <div className="space-y-3 max-h-[600px] overflow-y-auto">
               {recentActivities.length > 0 ? (
-                recentActivities.map((activity) => {
+                recentActivities.slice(0, 10).map((activity) => {
                   // 활동 타입에 따른 색상
                   const colorClass = 
                     activity.type === 'signup' ? 'bg-blue-500' :

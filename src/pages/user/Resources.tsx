@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Download, ArrowLeft } from 'lucide-react';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import Header from '../../components/common/Header';
 
@@ -10,7 +10,7 @@ interface Resource {
   title: string;
   description: string;
   fileName: string;
-  fileUrl: string;
+  fileData: string;
   fileSize: string;
   fileType: string;
   createdAt: string;
@@ -28,16 +28,16 @@ export default function Resources() {
   const fetchResources = async () => {
     try {
       setLoading(true);
-      const resourcesQuery = query(
-        collection(db, 'resources'),
-        orderBy('createdAt', 'desc')
-      );
-      
-      const snapshot = await getDocs(resourcesQuery);
+      const snapshot = await getDocs(collection(db, 'resources'));
       const resourcesData = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as Resource[];
+
+      // 클라이언트에서 날짜 기준 정렬
+      resourcesData.sort((a, b) => 
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
 
       setResources(resourcesData);
     } catch (error) {
@@ -50,14 +50,25 @@ export default function Resources() {
 
   const handleDownload = async (resource: Resource) => {
     try {
-      // Firebase Storage URL에서 직접 다운로드
+      // Base64 데이터를 Blob으로 변환하여 다운로드
+      const base64Data = resource.fileData.split(',')[1];
+      const byteCharacters = atob(base64Data);
+      const byteNumbers = new Array(byteCharacters.length);
+      
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: resource.fileData.split(';')[0].split(':')[1] });
+      
       const link = document.createElement('a');
-      link.href = resource.fileUrl;
+      link.href = URL.createObjectURL(blob);
       link.download = resource.fileName;
-      link.target = '_blank';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
     } catch (error) {
       console.error('다운로드 실패:', error);
       alert('파일 다운로드에 실패했습니다.');
