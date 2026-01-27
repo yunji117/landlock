@@ -15,6 +15,8 @@ import LandDetail from '../pages/user/LandDetail'
 import Lectures from '../pages/user/Lectures'
 import LectureDetail from '../pages/user/LectureDetail'
 import Resources from '../pages/user/Resources'
+import Contact from '../pages/user/Contact'
+import Inquiries from '../pages/user/Inquiries'
 
 import ProtectedRoute from './ProtectedRoute'
 import RoleGuard from './RoleGuard'
@@ -101,9 +103,19 @@ export default function Router() {
         }
       />
 
-      {/* User */}
+      {/* User Dashboard */}
       <Route
         path="/user"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="user">
+              <UserDashboard />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dashboard"
         element={
           <ProtectedRoute>
             <RoleGuard role="user">
@@ -168,6 +180,30 @@ export default function Router() {
           <ProtectedRoute>
             <RoleGuard role="user">
               <Resources />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* User - 문의 리스트 */}
+      <Route
+        path="/contact"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="user">
+              <Inquiries />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* User - 문의 작성 */}
+      <Route
+        path="/contact/new"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="user">
+              <Contact />
             </RoleGuard>
           </ProtectedRoute>
         }

@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import AdminSidebar from '../components/navigation/AdminSidebar';
 
-export default function AdminLayout() {
+interface AdminLayoutProps {
+  children?: React.ReactNode;
+}
+
+export default function AdminLayout({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -23,7 +27,7 @@ export default function AdminLayout() {
       />
 
       <main className="p-4">
-        <Outlet />
+        {children || <Outlet />}
       </main>
     </div>
   );

@@ -33,7 +33,7 @@ export default function UserDashboard() {
       icon: MessageSquare,
       title: '문의하기',
       description: '시스템 관련 문의 및 지원',
-      page: '/inquiries/new',
+      page: '/contact',
       color: 'bg-orange-50 border-orange-200',
     },
   ]
