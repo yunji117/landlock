@@ -7,6 +7,7 @@ import AdminUsers from '../pages/admin/Users'
 import AdminLands from '../pages/admin/Lands'
 import AdminLandForm from '../pages/admin/LandForm'
 import AdminLectures from '../pages/admin/Lectures'
+import AdminInquiries from '../pages/admin/Inquiries'
 import UserDashboard from '../pages/user/Dashboard'
 import LandSearch from '../pages/user/LandSearch'
 import LandDetail from '../pages/user/LandDetail'
@@ -71,6 +72,16 @@ export default function Router() {
           <ProtectedRoute>
             <RoleGuard role="admin">
               <AdminLectures />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/inquiries"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="admin">
+              <AdminInquiries />
             </RoleGuard>
           </ProtectedRoute>
         }
