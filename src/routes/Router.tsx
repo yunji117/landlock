@@ -11,6 +11,7 @@ import AdminInquiries from '../pages/admin/Inquiries'
 import UserDashboard from '../pages/user/Dashboard'
 import LandSearch from '../pages/user/LandSearch'
 import LandDetail from '../pages/user/LandDetail'
+import Lectures from '../pages/user/Lectures'
 
 import ProtectedRoute from './ProtectedRoute'
 import RoleGuard from './RoleGuard'
@@ -118,6 +119,18 @@ export default function Router() {
           <ProtectedRoute>
             <RoleGuard role="user">
               <LandDetail />
+            </RoleGuard>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* User - 강의 */}
+      <Route
+        path="/lectures"
+        element={
+          <ProtectedRoute>
+            <RoleGuard role="user">
+              <Lectures />
             </RoleGuard>
           </ProtectedRoute>
         }
